@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Puzzle 1 - Color Fill (Hand-Crafted)</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .concept-box {
+            background: #e3f2fd;
+            padding: 15px;
+            border-left: 4px solid #2196F3;
+            margin: 20px 0;
+        }
+        .grid-container {
+            display: flex;
+            gap: 30px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        .grid-section {
+            flex: 1;
+            min-width: 250px;
+        }
+        .grid {
+            display: inline-grid;
+            gap: 2px;
+            background: #ddd;
+            padding: 2px;
+            border: 2px solid #333;
+        }
+        .cell {
+            width: 30px;
+            height: 30px;
+            border: 1px solid #999;
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        .color-legend {
+            margin: 20px 0;
+            padding: 10px;
+            background: #f9f9f9;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Puzzle 1: Color Fill Concept</h1>
+        <p><strong>M_HH - Hand-Crafted</strong></p>
+        
+        <div class="concept-box">
+            <h3>🧠 Concept Identified:</h3>
+            <p><strong>Container Detection and Fill</strong></p>
+            <p>This puzzle requires identifying an enclosed rectangular area (container) and filling it with a specific color. The algorithm must:</p>
+            <ol>
+                <li>Detect the boundaries of the container (non-zero colored cells forming a rectangle)</li>
+                <li>Identify the interior empty space (cells with value 0)</li>
+                <li>Fill the interior with the target color (blue = 1)</li>
+            </ol>
+        </div>
+
+        <div class="color-legend">
+            <strong>Color Key:</strong> Black (0) | Blue (1) | Red (2) | Green (3) | Yellow (4) | Gray (5)
+        </div>
+
+        <div class="grid-container">
+            <div class="grid-section">
+                <h3>Input Grid</h3>
+                <div id="inputGrid" class="grid"></div>
+            </div>
+            
+            <div class="grid-section">
+                <h3>Output Grid</h3>
+                <div id="outputGrid" class="grid"></div>
+            </div>
+        </div>
+
+        <button onclick="solvePuzzle()">Apply Color Fill Solution</button>
+    </div>
+
+    <script>
+        // ARC color mapping - standard colors used in ARC puzzles
+        const colors = {
+            0: '#000000', // black
+            1: '#0074D9', // blue
+            2: '#FF4136', // red
+            3: '#2ECC40', // green
+            4: '#FFDC00', // yellow
+            5: '#AAAAAA', // gray
+            6: '#F012BE', // magenta
+            7: '#FF851B', // orange
+            8: '#7FDBFF', // cyan
+            9: '#870C25'  // brown
+        };
+
+        // Simple test input: a rectangular container made of red cells (2)
+        // The interior (0s) should be filled with blue (1)
+        const inputData = [
+            [0, 0, 0, 0, 0, 0],
+            [0, 2, 2, 2, 2, 0],
+            [0, 2, 0, 0, 2, 0],
+            [0, 2, 0, 0, 2, 0],
+            [0, 2, 2, 2, 2, 0],
+            [0, 0, 0, 0, 0, 0]
+        ];
+
+        let outputData = JSON.parse(JSON.stringify(inputData)); // Deep copy
+
+        // Function to render a grid
+        function renderGrid(gridData, elementId) {
+            const gridElement = document.getElementById(elementId);
+            gridElement.innerHTML = '';
+            
+            const rows = gridData.length;
+            const cols = gridData[0].length;
+            
+            gridElement.style.gridTemplateColumns = `repeat(${cols}, 30px)`;
+            gridElement.style.gridTemplateRows = `repeat(${rows}, 30px)`;
+            
+            for (let i = 0; i < rows; i++) {
+                for (let j = 0; j < cols; j++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.style.backgroundColor = colors[gridData[i][j]];
+                    gridElement.appendChild(cell);
+                }
+            }
+        }
+
+        // CONCEPT-BASED SOLUTION ALGORITHM
+        function solvePuzzle() {
+            // Step 1: Find the container boundaries (cells with value 2 = red)
+            let minRow = inputData.length, maxRow = -1;
+            let minCol = inputData[0].length, maxCol = -1;
+            
+            for (let i = 0; i < inputData.length; i++) {
+                for (let j = 0; j < inputData[0].length; j++) {
+                    if (inputData[i][j] === 2) { // Container color
+                        minRow = Math.min(minRow, i);
+                        maxRow = Math.max(maxRow, i);
+                        minCol = Math.min(minCol, j);
+                        maxCol = Math.max(maxCol, j);
+                    }
+                }
+            }
+            
+            // Step 2: Fill the interior of the container with blue (1)
+            // Interior is defined as cells inside the boundary that are currently empty (0)
+            for (let i = minRow + 1; i < maxRow; i++) {
+                for (let j = minCol + 1; j < maxCol; j++) {
+                    if (outputData[i][j] === 0) {
+                        outputData[i][j] = 1; // Fill with blue
+                    }
+                }
+            }
+            
+            // Step 3: Render the solution
+            renderGrid(outputData, 'outputGrid');
+        }
+
+        // Initial render of input grid
+        renderGrid(inputData, 'inputGrid');
+        renderGrid(inputData, 'outputGrid'); // Output starts same as input
+    </script>
+</body>
+</html>

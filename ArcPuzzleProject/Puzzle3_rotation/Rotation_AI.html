@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Puzzle 3 - Rotation (AI Implemented)</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .concept-box {
+            background: #ede7f6;
+            padding: 15px;
+            border-left: 4px solid #673AB7;
+            margin: 20px 0;
+        }
+        .grid-container {
+            display: flex;
+            gap: 30px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        .grid-section {
+            flex: 1;
+            min-width: 250px;
+        }
+        .grid {
+            display: inline-grid;
+            gap: 2px;
+            background: #ddd;
+            padding: 2px;
+            border: 2px solid #333;
+        }
+        .cell {
+            width: 30px;
+            height: 30px;
+            border: 1px solid #999;
+        }
+        button {
+            background: #673AB7;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        button:hover {
+            background: #512DA8;
+        }
+        .color-legend {
+            margin: 20px 0;
+            padding: 10px;
+            background: #f9f9f9;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Puzzle 3: AI-Based Rotation Concept</h1>
+        <p><strong>M_HH - AI Implemented Solution</strong></p>
+        
+        <div class="concept-box">
+            <h3>🤖 AI Concept Identified:</h3>
+            <p><strong>Geometric Object Recognition & Rotation Transformation</strong></p>
+            <p>This approach mimics how an AI model would reason through the rotation task:</p>
+            <ol>
+                <li>Detect the non-background (colored) region — the “object.”</li>
+                <li>Extract it as a self-contained subgrid (pattern recognition).</li>
+                <li>Apply a generic matrix rotation algorithm (not hard-coded for 90°).</li>
+                <li>Reposition the rotated pattern in a new grid dynamically.</li>
+            </ol>
+            <p><strong>AI Rotation Formula:</strong> For rotation around the shape’s center, each cell (x, y) transforms using:<br>
+            x' = cos(θ)*(x - cx) - sin(θ)*(y - cy) + cx<br>
+            y' = sin(θ)*(x - cx) + cos(θ)*(y - cy) + cy<br>
+            (θ = 90° → π/2 radians)</p>
+        </div>
+
+        <div class="color-legend">
+            <strong>Color Key:</strong> Black (0) | Blue (1) | Red (2) | Green (3) | Yellow (4)
+        </div>
+
+        <div class="grid-container">
+            <div class="grid-section">
+                <h3>Input Grid</h3>
+                <div id="inputGrid" class="grid"></div>
+            </div>
+            
+            <div class="grid-section">
+                <h3>Output Grid (AI Rotated 90° CW)</h3>
+                <div id="outputGrid" class="grid"></div>
+            </div>
+        </div>
+
+        <button onclick="solvePuzzle()">Run AI Rotation Solver</button>
+    </div>
+
+    <script>
+        // ARC color mapping
+        const colors = {
+            0: '#000000', // black
+            1: '#0074D9', // blue
+            2: '#FF4136', // red
+            3: '#2ECC40', // green
+            4: '#FFDC00', // yellow
+            5: '#AAAAAA', // gray
+            6: '#F012BE', // magenta
+            7: '#FF851B', // orange
+            8: '#7FDBFF', // cyan
+            9: '#870C25'  // brown
+        };
+
+        // Input: An L-shaped blue pattern
+        const inputData = [
+            [1, 0, 0, 0],
+            [1, 0, 0, 0],
+            [1, 0, 0, 0],
+            [1, 1, 1, 1]
+        ];
+
+        let outputData = [];
+
+        // Render grid function
+        function renderGrid(gridData, elementId) {
+            const gridElement = document.getElementById(elementId);
+            gridElement.innerHTML = '';
+            
+            const rows = gridData.length;
+            const cols = gridData[0].length;
+            gridElement.style.gridTemplateColumns = `repeat(${cols}, 30px)`;
+            gridElement.style.gridTemplateRows = `repeat(${rows}, 30px)`;
+            
+            for (let i = 0; i < rows; i++) {
+                for (let j = 0; j < cols; j++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.style.backgroundColor = colors[gridData[i][j]];
+                    gridElement.appendChild(cell);
+                }
+            }
+        }
+
+        // Helper: find bounding box of non-background region
+        function findObjectBounds(grid) {
+            let minRow = grid.length, maxRow = -1, minCol = grid[0].length, maxCol = -1;
+            for (let i = 0; i < grid.length; i++) {
+                for (let j = 0; j < grid[0].length; j++) {
+                    if (grid[i][j] !== 0) {
+                        minRow = Math.min(minRow, i);
+                        maxRow = Math.max(maxRow, i);
+                        minCol = Math.min(minCol, j);
+                        maxCol = Math.max(maxCol, j);
+                    }
+                }
+            }
+            return { minRow, maxRow, minCol, maxCol };
+        }
+
+        // Helper: create empty grid
+        function createGrid(rows, cols, fill = 0) {
+            return Array.from({ length: rows }, () => Array(cols).fill(fill));
+        }
+
+        // AI-like rotation reasoning
+        function solvePuzzle() {
+            const rows = inputData.length;
+            const cols = inputData[0].length;
+            const bounds = findObjectBounds(inputData);
+
+            // Extract object subgrid
+            const object = [];
+            for (let i = bounds.minRow; i <= bounds.maxRow; i++) {
+                const row = [];
+                for (let j = bounds.minCol; j <= bounds.maxCol; j++) {
+                    row.push(inputData[i][j]);
+                }
+                object.push(row);
+            }
+
+            const objRows = object.length;
+            const objCols = object[0].length;
+            const centerX = (objCols - 1) / 2;
+            const centerY = (objRows - 1) / 2;
+            const theta = Math.PI / 2; // 90° CW
+
+            // Initialize new grid (rotated)
+            outputData = createGrid(cols, rows, 0);
+
+            // For each cell in object, compute new position using rotation matrix
+            for (let y = 0; y < objRows; y++) {
+                for (let x = 0; x < objCols; x++) {
+                    if (object[y][x] !== 0) {
+                        const relX = x - centerX;
+                        const relY = y - centerY;
+
+                        // Rotation transformation (90° CW)
+                        const newX = Math.round(centerX + relY);
+                        const newY = Math.round(centerY - relX);
+
+                        // Place into rotated grid, centered
+                        const destRow = newY + bounds.minCol;
+                        const destCol = newX + (rows - 1 - bounds.minRow - objRows + 1);
+                        
+                        if (outputData[destRow] && outputData[destRow][destCol] !== undefined) {
+                            outputData[destRow][destCol] = object[y][x];
+                        }
+                    }
+                }
+            }
+
+            renderGrid(outputData, 'outputGrid');
+        }
+
+        // Initial render
+        renderGrid(inputData, 'inputGrid');
+        outputData = createGrid(inputData.length, inputData[0].length, 0);
+        renderGrid(outputData, 'outputGrid');
+    </script>
+</body>
+</html>

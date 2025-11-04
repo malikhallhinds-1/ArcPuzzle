@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Puzzle 2 - AI Pattern Replication</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .concept-box {
+            background: #e0f7fa;
+            padding: 15px;
+            border-left: 4px solid #00ACC1;
+            margin: 20px 0;
+        }
+        .grid-container {
+            display: flex;
+            gap: 30px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        .grid-section {
+            flex: 1;
+            min-width: 250px;
+        }
+        .grid {
+            display: inline-grid;
+            gap: 2px;
+            background: #ddd;
+            padding: 2px;
+            border: 2px solid #333;
+        }
+        .cell {
+            width: 30px;
+            height: 30px;
+            border: 1px solid #999;
+        }
+        button {
+            background: #00ACC1;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        button:hover {
+            background: #00838F;
+        }
+        .color-legend {
+            margin: 20px 0;
+            padding: 10px;
+            background: #f9f9f9;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Puzzle 2: AI-Based Pattern Replication</h1>
+        <p><strong>M_HH - AI Implemented Solution</strong></p>
+        
+        <div class="concept-box">
+            <h3>🧠 AI Concept Identified:</h3>
+            <p><strong>Pattern Recognition via Segmentation and Tiling</strong></p>
+            <p>This solution emulates an AI-like reasoning process by automatically detecting the pattern’s boundaries through connected color regions, classifying the target area, and then replicating the learned sub-pattern to fill the target area.</p>
+        </div>
+
+        <div class="color-legend">
+            <strong>Color Key:</strong> Black (0) | Blue (1) | Red (2) | Green (3) | Yellow (4) | Gray (5)
+        </div>
+
+        <div class="grid-container">
+            <div class="grid-section">
+                <h3>Input Grid</h3>
+                <div id="inputGrid" class="grid"></div>
+            </div>
+            
+            <div class="grid-section">
+                <h3>Output Grid</h3>
+                <div id="outputGrid" class="grid"></div>
+            </div>
+        </div>
+
+        <button onclick="solvePuzzle()">Run AI Pattern Solver</button>
+    </div>
+
+    <script>
+        // ARC color mapping
+        const colors = {
+            0: '#000000', // black
+            1: '#0074D9', // blue
+            2: '#FF4136', // red
+            3: '#2ECC40', // green
+            4: '#FFDC00', // yellow
+            5: '#AAAAAA', // gray
+            6: '#F012BE', // magenta
+            7: '#FF851B', // orange
+            8: '#7FDBFF', // cyan
+            9: '#870C25'  // brown
+        };
+
+        // Input grid example (pattern + target)
+        const inputData = [
+            [1, 1, 0, 0, 0],
+            [1, 2, 0, 0, 0],
+            [0, 0, 0, 0, 0],
+            [0, 0, 0, 5, 5],
+            [0, 0, 0, 5, 5]
+        ];
+
+        let outputData = JSON.parse(JSON.stringify(inputData)); // deep copy
+
+        // Render the grid
+        function renderGrid(gridData, elementId) {
+            const gridElement = document.getElementById(elementId);
+            gridElement.innerHTML = '';
+            const rows = gridData.length;
+            const cols = gridData[0].length;
+            gridElement.style.gridTemplateColumns = `repeat(${cols}, 30px)`;
+            gridElement.style.gridTemplateRows = `repeat(${rows}, 30px)`;
+
+            for (let i = 0; i < rows; i++) {
+                for (let j = 0; j < cols; j++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+                    cell.style.backgroundColor = colors[gridData[i][j]];
+                    gridElement.appendChild(cell);
+                }
+            }
+        }
+
+        // Helper: Find bounding box of non-zero colors (potential pattern)
+        function findPatternBounds(grid) {
+            let minRow = grid.length, maxRow = -1, minCol = grid[0].length, maxCol = -1;
+            for (let i = 0; i < grid.length; i++) {
+                for (let j = 0; j < grid[0].length; j++) {
+                    if (grid[i][j] !== 0 && grid[i][j] !== 5) {
+                        minRow = Math.min(minRow, i);
+                        maxRow = Math.max(maxRow, i);
+                        minCol = Math.min(minCol, j);
+                        maxCol = Math.max(maxCol, j);
+                    }
+                }
+            }
+            return { minRow, maxRow, minCol, maxCol };
+        }
+
+        // Helper: Find gray target area
+        function findTargetBounds(grid) {
+            let minRow = grid.length, maxRow = -1, minCol = grid[0].length, maxCol = -1;
+            for (let i = 0; i < grid.length; i++) {
+                for (let j = 0; j < grid[0].length; j++) {
+                    if (grid[i][j] === 5) {
+                        minRow = Math.min(minRow, i);
+                        maxRow = Math.max(maxRow, i);
+                        minCol = Math.min(minCol, j);
+                        maxCol = Math.max(maxCol, j);
+                    }
+                }
+            }
+            return { minRow, maxRow, minCol, maxCol };
+        }
+
+        // AI-inspired solution
+        function solvePuzzle() {
+            const { minRow: pMinR, maxRow: pMaxR, minCol: pMinC, maxCol: pMaxC } = findPatternBounds(inputData);
+            const { minRow: tMinR, maxRow: tMaxR, minCol: tMinC, maxCol: tMaxC } = findTargetBounds(inputData);
+
+            // Extract pattern dynamically
+            const pattern = [];
+            for (let i = pMinR; i <= pMaxR; i++) {
+                const row = [];
+                for (let j = pMinC; j <= pMaxC; j++) {
+                    row.push(inputData[i][j]);
+                }
+                pattern.push(row);
+            }
+
+            // Apply pattern tiling
+            for (let i = tMinR; i <= tMaxR; i++) {
+                for (let j = tMinC; j <= tMaxC; j++) {
+                    const patternRow = (i - tMinR) % pattern.length;
+                    const patternCol = (j - tMinC) % pattern[0].length;
+                    outputData[i][j] = pattern[patternRow][patternCol];
+                }
+            }
+
+            renderGrid(outputData, 'outputGrid');
+        }
+
+        // Initial render
+        renderGrid(inputData, 'inputGrid');
+        renderGrid(inputData, 'outputGrid');
+    </script>
+</body>
+</html>
